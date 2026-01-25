@@ -22,6 +22,7 @@ const GIT_DIR_FLAG_ID: &str = "directory";
 const WATCHER_FLAG_ID: &str = "watcher";
 const KEY_BINDINGS_FLAG_ID: &str = "key_bindings";
 const KEY_SYMBOLS_FLAG_ID: &str = "key_symbols";
+const CONFIG_DIR_FLAG_ID: &str = "config_dir";
 const DEFAULT_THEME: &str = "theme.ron";
 const DEFAULT_GIT_DIR: &str = ".";
 
@@ -92,6 +93,12 @@ pub fn process_cmdline() -> Result<CliArgs> {
 		.get_one::<String>(KEY_SYMBOLS_FLAG_ID)
 		.map(PathBuf::from);
 
+	// Set GITUI_CONFIG_DIR env var if --config-dir was provided,
+	// so get_app_config_path() picks it up everywhere
+	if let Some(config_dir) = arg_matches.get_one::<String>(CONFIG_DIR_FLAG_ID) {
+		env::set_var("GITUI_CONFIG_DIR", config_dir);
+	}
+
 	Ok(CliArgs {
 		theme,
 		select_file,
@@ -132,6 +139,15 @@ fn app() -> ClapApp {
 				.short('s')
 				.long("key-symbols")
 				.value_name("KEY_SYMBOLS_FILENAME")
+				.num_args(1),
+		)
+		.arg(
+			Arg::new(CONFIG_DIR_FLAG_ID)
+				.help("Use a custom config directory")
+				.short('c')
+				.long("config-dir")
+				.env("GITUI_CONFIG_DIR")
+				.value_name("CONFIG_DIR")
 				.num_args(1),
 		)
 		.arg(
@@ -227,6 +243,11 @@ fn get_app_cache_path() -> Result<PathBuf> {
 }
 
 pub fn get_app_config_path() -> Result<PathBuf> {
+	// Check GITUI_CONFIG_DIR first, then fall back to default
+	if let Ok(config_dir) = env::var("GITUI_CONFIG_DIR") {
+		return Ok(PathBuf::from(config_dir));
+	}
+
 	let mut path = if cfg!(target_os = "macos") {
 		dirs::home_dir().map(|h| h.join(".config"))
 	} else {
