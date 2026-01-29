@@ -69,6 +69,13 @@ pub fn process_cmdline() -> Result<CliArgs> {
 		RepoPath::Path(gitdir)
 	};
 
+	// Set GITUI_CONFIG_DIR env var early so get_app_config_path() picks it up
+	if let Some(config_dir) =
+		arg_matches.get_one::<String>(CONFIG_DIR_FLAG_ID)
+	{
+		env::set_var("GITUI_CONFIG_DIR", config_dir);
+	}
+
 	let arg_theme = arg_matches
 		.get_one::<String>(THEME_FLAG_ID)
 		.map_or_else(|| PathBuf::from(DEFAULT_THEME), PathBuf::from);
@@ -92,12 +99,6 @@ pub fn process_cmdline() -> Result<CliArgs> {
 	let key_symbols_path = arg_matches
 		.get_one::<String>(KEY_SYMBOLS_FLAG_ID)
 		.map(PathBuf::from);
-
-	// Set GITUI_CONFIG_DIR env var if --config-dir was provided,
-	// so get_app_config_path() picks it up everywhere
-	if let Some(config_dir) = arg_matches.get_one::<String>(CONFIG_DIR_FLAG_ID) {
-		env::set_var("GITUI_CONFIG_DIR", config_dir);
-	}
 
 	Ok(CliArgs {
 		theme,
